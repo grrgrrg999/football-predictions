@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Football Predictions — 足球预测记录</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    background: #f4f6f3; color: #1c2420; line-height: 1.5;
+  }
+  .wrap { max-width: 42rem; margin: 0 auto; padding: 0 12px 40px; }
+
+  /* ---- header scoreboard ---- */
+  header {
+    background: #14532d; color: #fff;
+    border-radius: 0 0 16px 16px;
+    padding: 20px 16px 16px; margin-bottom: 12px;
+  }
+  header h1 { font-size: 1.35rem; letter-spacing: .02em; }
+  header h1 .zh { font-size: 1rem; opacity: .85; font-weight: 400; margin-left: 6px; }
+  header .sub { font-size: .85rem; opacity: .85; margin-top: 4px; }
+  .stats {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    text-align: center; margin-top: 16px;
+  }
+  .stats .num { font-size: 1.6rem; font-weight: 700; line-height: 1.1; }
+  .stats .lbl { font-size: .75rem; opacity: .85; margin-top: 2px; }
+  .score-line {
+    border-top: 1px solid rgba(255,255,255,.25);
+    margin-top: 14px; padding-top: 10px;
+    font-size: .85rem; opacity: .95;
+  }
+
+  /* ---- disclaimer ---- */
+  .disclaimer {
+    background: #fff8e1; border: 1px solid #f0d48a; border-radius: 10px;
+    padding: 10px 12px; font-size: .85rem; color: #6b5510; margin-bottom: 14px;
+  }
+  .disclaimer b { color: #54430a; }
+
+  /* ---- day sections ---- */
+  .day { margin-top: 18px; }
+  .day h2 { font-size: 1.05rem; margin-bottom: 10px; }
+  .day h2 .zh { font-weight: 400; opacity: .75; font-size: .9rem; margin-left: 4px; }
+
+  /* ---- match card ---- */
+  .card {
+    background: #fff; border: 1px solid #e2e7e3; border-radius: 12px;
+    padding: 12px 14px; margin-bottom: 12px;
+  }
+  .card-top {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: .8rem; color: #6b7280; margin-bottom: 8px;
+  }
+  .badge {
+    font-size: .75rem; font-weight: 600; padding: 2px 8px; border-radius: 999px;
+    white-space: nowrap;
+  }
+  .badge.win  { background: #dcfce7; color: #166534; }
+  .badge.live { background: #dcfce7; color: #166534; }
+  .badge.loss { background: #e5e7eb; color: #4b5563; }
+  .badge.todo { background: #e5e7eb; color: #4b5563; }
+  .card-mid { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  .teams { font-weight: 700; font-size: 1.02rem; }
+  .teams .vs { font-weight: 400; color: #6b7280; margin: 0 2px; }
+  .teams .en { display: block; font-weight: 400; font-size: .78rem; color: #6b7280; }
+  .pick { color: #15803d; font-weight: 700; font-size: .9rem; margin-top: 4px; }
+  .score { text-align: right; flex-shrink: 0; }
+  .score .num { font-size: 1.5rem; font-weight: 800; line-height: 1.1; }
+  .score .lbl { font-size: .72rem; color: #6b7280; }
+  .prob {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    border-top: 1px solid #eef1ee; margin-top: 10px; padding-top: 8px;
+    text-align: center;
+  }
+  .prob .p-num { font-weight: 700; font-size: 1rem; }
+  .prob .p-lbl { font-size: .72rem; color: #6b7280; }
+  .pred {
+    margin-top: 8px; font-size: .85rem; color: #374151;
+    border-top: 1px solid #eef1ee; padding-top: 8px;
+  }
+  .pred .hit {
+    background: #dcfce7; color: #166534; font-weight: 600;
+    font-size: .75rem; padding: 2px 8px; border-radius: 999px; margin-left: 6px;
+  }
+
+  .empty, .error {
+    background: #fff; border: 1px solid #e2e7e3; border-radius: 12px;
+    padding: 24px 16px; text-align: center; color: #6b7280; margin-top: 16px;
+  }
+  .error button {
+    margin-top: 12px; padding: 8px 18px; border: none; border-radius: 8px;
+    background: #14532d; color: #fff; font-size: .9rem; cursor: pointer;
+  }
+  footer { margin-top: 20px; font-size: .78rem; color: #6b7280; text-align: center; }
+  footer .free { color: #15803d; font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Football Predictions <span class="zh">足球预测记录</span></h1>
+    <p class="sub">Daily picks with win probabilities — probabilities only, no betting.
+      <span class="zh">每天的预测与结果，只给概率，不涉及下注。</span></p>
+    <div class="stats">
+      <div><div class="num" id="st-total">–</div><div class="lbl">Predicted<br>共预测</div></div>
+      <div><div class="num" id="st-finished">–</div><div class="lbl">Finished<br>已出结果</div></div>
+      <div><div class="num" id="st-wins">–</div><div class="lbl">Correct<br>中了</div></div>
+      <div><div class="num" id="st-rate">–</div><div class="lbl">Win rate<br>胜率</div></div>
+    </div>
+    <div class="score-line" id="score-line">Exact-score record: —</div>
+  </header>
+
+  <div class="disclaimer">
+    <b>Predicted scores are for reference only / 预测比分仅供参考：</b>
+    Guessing the exact score is much harder than guessing win / draw / loss —
+    even the best models get it right only about 1 in 8 times. Don't treat it as a sure thing.
+    猜对比分比猜中胜平负难得多，再好的模型猜对比分也只有大概八分之一的准头，不要把它当准数。
+  </div>
+
+  <main id="days"></main>
+
+  <footer id="footer">Loading data… / 正在读取数据…</footer>
+</div>
+
+<script>
+const DATA_URL = "data/picks.json";
+const REFRESH_MS = 3 * 60 * 1000;
+
+const LEAGUE_EN = { epl: "Premier League", laliga: "La Liga", bundesliga: "Bundesliga" };
+const WEEKDAY_EN = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+const WEEKDAY_ZH = ["周日","周一","周二","周三","周四","周五","周六"];
+const MONTH_EN = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, c =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+function outcomeBadge(p) {
+  const r = p.result || {};
+  if (r.status === "live") return { cls: "live", en: "Live " + (r.clock || ""), zh: "进行中 " + (r.clock || "") };
+  if (r.status === "finished") {
+    if (r.outcome === "win") return { cls: "win", en: "Won ✓", zh: "中了" };
+    if (r.home_score === r.away_score) return { cls: "loss", en: "Draw — pick missed", zh: "平局没中" };
+    return { cls: "loss", en: "Lost", zh: "输了" };
+  }
+  return { cls: "todo", en: "Not started", zh: "未开始" };
+}
+
+function fmtDay(dateStr) {
+  // dateStr is YYYY-MM-DD; interpret in America/Chicago
+  const d = new Date(dateStr + "T12:00:00-06:00");
+  const today = new Date(new Date().toLocaleString("en-US", { timeZone: "America/Chicago" }));
+  const isToday = d.getFullYear() === today.getFullYear() &&
+                  d.getMonth() === today.getMonth() && d.getDate() === today.getDate();
+  const wd = WEEKDAY_EN[d.getDay()];
+  const en = (isToday ? "Today · " : "") + MONTH_EN[d.getMonth()] + " " + d.getDate() + ", " + wd;
+  const zh = (isToday ? "今天 · " : "") + (d.getMonth() + 1) + "月" + d.getDate() + "日 " + WEEKDAY_ZH[d.getDay()];
+  return { en, zh };
+}
+
+function probCell(value, labelEn, labelZh) {
+  const v = (value === null || value === undefined) ? "—" : value + "%";
+  return `<div><div class="p-num">${v}</div><div class="p-lbl">${labelEn}<br>${labelZh}</div></div>`;
+}
+
+function renderCard(p) {
+  const r = p.result || {};
+  const badge = outcomeBadge(p);
+  const leagueEn = LEAGUE_EN[p.league_key] || "";
+  const hasScore = r.home_score !== null && r.home_score !== undefined;
+  const scoreHtml = hasScore
+    ? `<div class="score"><div class="num">${r.home_score} - ${r.away_score}</div>
+       <div class="lbl">${r.status === "live" ? "Live score / 当前比分" : "Final score / 最终比分"}</div></div>`
+    : "";
+  const hitBadge = (r.status === "finished" && r.score_exact)
+    ? `<span class="hit">Exact score hit! / 比分猜中</span>` : "";
+  return `
+  <article class="card">
+    <div class="card-top">
+      <span>${esc(p.league)}${leagueEn ? " · " + leagueEn : ""} · Chicago ${esc(p.kickoff_chicago)}</span>
+      <span class="badge ${badge.cls}">${esc(badge.en)} · ${esc(badge.zh)}</span>
+    </div>
+    <div class="card-mid">
+      <div>
+        <div class="teams">${esc(p.home)} <span class="vs">vs</span> ${esc(p.away)}
+          <span class="en">${esc(p.home_en || "")} vs ${esc(p.away_en || "")}</span></div>
+        <div class="pick">Pick: ${esc(p.pick_label)} · 看好：${esc(p.pick_label)}</div>
+      </div>
+      ${scoreHtml}
+    </div>
+    <div class="prob">
+      ${probCell(p.prob && p.prob.model, "Model", "模型")}
+      ${probCell(p.prob && p.prob.book, "Pinnacle", "平博")}
+      ${probCell(p.prob && p.prob.poly, "Polymarket", "Polymarket")}
+    </div>
+    <div class="pred">Predicted score: ${esc(p.predicted_score)} (for reference only) · 预测比分：${esc(p.predicted_score)}（仅供参考）${hitBadge}</div>
+  </article>`;
+}
+
+function render(data) {
+  const days = (data.days || []).slice().sort((a, b) => b.date.localeCompare(a.date));
+  let total = 0, finished = 0, wins = 0, exact = 0;
+  for (const d of days) for (const p of (d.picks || [])) {
+    total++;
+    const r = p.result || {};
+    if (r.status === "finished") {
+      finished++;
+      if (r.outcome === "win") wins++;
+      if (r.score_exact) exact++;
+    }
+  }
+  document.getElementById("st-total").textContent = total;
+  document.getElementById("st-finished").textContent = finished;
+  document.getElementById("st-wins").textContent = wins;
+  document.getElementById("st-rate").textContent = finished ? Math.round(wins / finished * 100) + "%" : "—";
+  document.getElementById("score-line").textContent =
+    `Exact-score record: ${exact} of ${finished} finished · 比分战绩：已出结果 ${finished} 场，猜对比分 ${exact} 场`;
+
+  const main = document.getElementById("days");
+  if (!days.length) {
+    main.innerHTML = `<div class="empty">No predictions yet. / 暂无预测记录。</div>`;
+  } else {
+    main.innerHTML = days.map(d => {
+      const f = fmtDay(d.date);
+      const cards = (d.picks || []).slice()
+        .sort((a, b) => (a.kickoff_at || "").localeCompare(b.kickoff_at || ""))
+        .map(renderCard).join("");
+      return `<section class="day"><h2>${esc(f.en)}<span class="zh">${esc(f.zh)}</span></h2>${cards}</section>`;
+    }).join("");
+  }
+  const upd = data.updated_at ? new Date(data.updated_at) : null;
+  document.getElementById("footer").innerHTML =
+    (upd ? `Data updated ${upd.toLocaleString("en-US", { timeZone: "America/Chicago" })} · 数据更新于 ${upd.toLocaleString("zh-CN", { timeZone: "America/Chicago" })}<br>` : "") +
+    `Page refreshes every 3 minutes · 页面每 3 分钟自动刷新一次<br>` +
+    `<span class="free">Free — probabilities only, no betting, no subscription. 免费，只给概率，不涉及下注，没有订阅。</span>`;
+}
+
+async function load(showError) {
+  try {
+    const res = await fetch(DATA_URL, { cache: "no-store" });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const data = await res.json();
+    render(data);
+  } catch (e) {
+    document.getElementById("days").innerHTML =
+      `<div class="error">Could not load data/picks.json (${esc(e.message)}).<br>无法读取数据文件。<br><button onclick="location.reload()">Retry / 重新读取</button></div>`;
+    document.getElementById("footer").textContent = "";
+  }
+}
+
+load();
+setInterval(load, REFRESH_MS);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
+</script>
+</body>
+</html>
